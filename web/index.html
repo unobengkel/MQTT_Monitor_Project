@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Real-time Monitor</title>
+    <!-- Import Tailwind CSS untuk styling cepat & responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .status-online { color: #10b981; }
+        .status-offline { color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- Container Utama -->
+    <div id="app" class="max-w-4xl mx-auto p-4">
+        
+        <!-- Header & Status Koneksi -->
+        <header class="flex justify-between items-center mb-8 bg-white p-6 rounded-xl shadow-sm">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">IoT Dashboard</h1>
+                <p id="connection-status" class="status-offline font-medium text-sm">Disconnected</p>
+            </div>
+            <button id="btn-settings" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                Settings
+            </button>
+        </header>
+
+		<!-- Main Dashboard (Data Display) -->
+		<main id="dashboard" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+			
+			<!-- Card Suhu -->
+			<div class="bg-white p-8 rounded-3xl shadow-lg border-b-8 border-orange-500 hover:shadow-xl transition-shadow flex flex-col items-center">
+				<div class="bg-orange-100 p-4 rounded-full mb-4">
+					<svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+					</svg>
+				</div>
+				<span class="text-gray-400 text-xs font-bold uppercase tracking-widest">Temperature</span>
+				<div class="flex items-baseline">
+					<span id="temp-val" class="text-6xl font-black text-gray-800">--</span>
+					<span class="text-2xl font-bold text-gray-500 ml-1">°C</span>
+				</div>
+				<p class="text-gray-400 text-xs mt-2 italic">Real-time update from sensor</p>
+			</div>
+
+			<!-- Card Kelembapan -->
+			<div class="bg-white p-8 rounded-3xl shadow-lg border-b-8 border-blue-500 hover:shadow-xl transition-shadow flex flex-col items-center">
+				<div class="bg-blue-100 p-4 rounded-full mb-4">
+					<svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+					</svg>
+				</div>
+				<span class="text-gray-400 text-xs font-bold uppercase tracking-widest">Humidity</span>
+				<div class="flex items-baseline">
+					<span id="hum-val" class="text-6xl font-black text-blue-600">--</span>
+					<span class="text-2xl font-bold text-blue-400 ml-1">%</span>
+				</div>
+				<p class="text-gray-400 text-xs mt-2 italic">Relative humidity levels</p>
+			</div>
+
+		</main>
+
+		<!-- Modal Settings -->
+		<div id="modal-settings" class="hidden fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+			<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+				<div class="bg-blue-600 p-4 text-white font-bold text-center">MQTT Configuration</div>
+				<div class="p-6 space-y-4">
+					<div>
+						<label class="block text-xs font-bold text-gray-500 uppercase mb-1">Broker Host</label>
+						<input type="text" id="mqtt-host" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. broker.emqx.io">
+					</div>
+					<div class="grid grid-cols-2 gap-4">
+						<div>
+							<label class="block text-xs font-bold text-gray-500 uppercase mb-1">Port (Websocket)</label>
+							<input type="number" id="mqtt-port" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="8084">
+						</div>
+						<div>
+							<label class="block text-xs font-bold text-gray-500 uppercase mb-1">SSL</label>
+							<select id="mqtt-ssl" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+								<option value="true">True (WSS)</option>
+								<option value="false">False (WS)</option>
+							</select>
+						</div>
+					</div>
+					<div>
+						<label class="block text-xs font-bold text-gray-500 uppercase mb-1">Topic</label>
+						<input type="text" id="mqtt-topic" class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="pramono/iot/sensor_data">
+					</div>
+					<div class="flex space-x-3 pt-2">
+						<button id="btn-save" class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition">Save & Connect</button>
+						<button id="btn-close" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-bold hover:bg-gray-300 transition">Cancel</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			// Logika Modal & Persistence
+			const modal = document.getElementById('modal-settings');
+			
+			document.getElementById('btn-settings').onclick = () => {
+				// Load data dari localStorage saat buka modal
+				document.getElementById('mqtt-host').value = localStorage.getItem('mqtt_host') || 'broker.emqx.io';
+				document.getElementById('mqtt-port').value = localStorage.getItem('mqtt_port') || '8084';
+				document.getElementById('mqtt-topic').value = localStorage.getItem('mqtt_topic') || 'pramono/iot/sensor_data';
+				document.getElementById('mqtt-ssl').value = localStorage.getItem('mqtt_ssl') !== null ? localStorage.getItem('mqtt_ssl') : 'true';
+				modal.classList.remove('hidden');
+			};
+
+			document.getElementById('btn-close').onclick = () => modal.classList.add('hidden');
+
+			document.getElementById('btn-save').onclick = () => {
+				const host = document.getElementById('mqtt-host').value;
+				const port = document.getElementById('mqtt-port').value;
+				const topic = document.getElementById('mqtt-topic').value;
+				const useSSL = document.getElementById('mqtt-ssl').value === 'true';
+
+				// Simpan ke Browser
+				localStorage.setItem('mqtt_host', host);
+				localStorage.setItem('mqtt_port', port);
+				localStorage.setItem('mqtt_topic', topic);
+				localStorage.setItem('mqtt_ssl', useSSL);
+
+				modal.classList.add('hidden');
+				
+				// Putuskan koneksi lama dan hubungkan ulang
+				if(client) client.disconnect();
+				connectMQTT(host, port, topic, useSSL);
+			};
+		</script>
+
+    </div>
+
+	<!-- Import Paho MQTT Client -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+
+	<script>
+		let client;
+		const statusText = document.getElementById('connection-status');
+		const tempDisplay = document.getElementById('temp-val');
+		const humDisplay = document.getElementById('hum-val');
+
+		// Fungsi Utama Koneksi
+		function connectMQTT(host, port, topic, useSSL = true) {
+			const clientId = "web_client_" + Math.random().toString(16).substr(2, 8);
+			client = new Paho.MQTT.Client(host, Number(port), clientId);
+
+			// Handler Event
+			client.onConnectionLost = onConnectionLost;
+			client.onMessageArrived = onMessageArrived;
+
+			const options = {
+				useSSL: useSSL, // Gunakan SSL berdasarkan parameter (WSS/WS)
+				onSuccess: () => {
+					console.log("Connected to MQTT Broker");
+					statusText.innerText = "Connected";
+					statusText.className = "status-online font-medium text-sm";
+					client.subscribe(topic);
+				},
+				onFailure: (err) => {
+					console.error("Connection Failed:", err.errorMessage);
+					statusText.innerText = "Connection Failed";
+				}
+			};
+
+			client.connect(options);
+		}
+
+		function onConnectionLost(responseObject) {
+			if (responseObject.errorCode !== 0) {
+				statusText.innerText = "Disconnected";
+				statusText.className = "status-offline font-medium text-sm";
+				console.log("onConnectionLost:" + responseObject.errorMessage);
+			}
+		}
+
+		function onMessageArrived(message) {
+			console.log("Message Arrived: " + message.payloadString);
+			try {
+				const data = JSON.parse(message.payloadString);
+				// Update UI secara Real-time
+				if(data.temperature) tempDisplay.innerText = data.temperature;
+				if(data.humidity) humDisplay.innerText = data.humidity;
+			} catch (e) {
+				console.error("Error parsing MQTT JSON:", e);
+			}
+		}
+
+		// Inisialisasi default (Akan diganti dinamis di Task 11)
+		window.onload = () => {
+			const host = localStorage.getItem('mqtt_host') || 'broker.emqx.io';
+			const port = localStorage.getItem('mqtt_port') || '8084';
+			const topic = localStorage.getItem('mqtt_topic') || 'pramono/iot/sensor_data';
+			const useSSL = localStorage.getItem('mqtt_ssl') !== null ? localStorage.getItem('mqtt_ssl') === 'true' : true;
+			
+			connectMQTT(host, port, topic, useSSL);
+		};
+	</script>
+</body>
+</html>
